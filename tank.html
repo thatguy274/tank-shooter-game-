@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TANKY - CRT Edition</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0a0a;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'VT323', monospace;
+            overflow: hidden;
+        }
+
+        /* CRT Container */
+        .crt-container {
+            position: relative;
+            width: 900px;
+            height: 700px;
+            background: #1a1a1a;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 
+                0 0 0 10px #2a2a2a,
+                0 0 0 20px #1a1a1a,
+                0 0 50px rgba(0, 0, 0, 0.8),
+                inset 0 0 100px rgba(0, 0, 0, 0.5);
+        }
+
+        /* CRT Screen Frame */
+        .crt-frame {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: #0d0d0d;
+            border-radius: 60px / 20px;
+            overflow: hidden;
+            box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.7);
+        }
+
+        /* Game Canvas */
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 60px / 20px;
+        }
+
+        /* CRT Scanlines Overlay */
+        .scanlines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.15),
+                rgba(0, 0, 0, 0.15) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+            border-radius: 60px / 20px;
+        }
+
+        /* CRT Glow Effect */
+        .crt-glow {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background: radial-gradient(
+                ellipse at center,
+                transparent 0%,
+                rgba(0, 0, 0, 0.3) 100%
+            );
+            border-radius: 60px / 20px;
+        }
+
+        /* CRT Flicker Animation */
+        .crt-flicker {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background: rgba(255, 255, 255, 0.02);
+            animation: flicker 0.1s infinite;
+            border-radius: 60px / 20px;
+        }
+
+        @keyframes flicker {
+            0% { opacity: 0.97; }
+            50% { opacity: 1; }
+            100% { opacity: 0.98; }
+        }
+
+        /* Control Panel */
+        .control-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(20, 20, 20, 0.9);
+            border: 2px solid #00ff00;
+            border-radius: 10px;
+            padding: 15px 20px;
+            color: #00ff00;
+            font-family: 'VT323', monospace;
+            font-size: 18px;
+            text-shadow: 0 0 10px #00ff00;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.3);
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .control-panel:hover {
+            box-shadow: 0 0 30px rgba(0, 255, 0, 0.5);
+        }
+
+        .control-panel h3 {
+            margin-bottom: 10px;
+            font-size: 22px;
+            border-bottom: 1px solid #00ff00;
+            padding-bottom: 5px;
+        }
+
+        .control-panel p {
+            margin: 5px 0;
+        }
+
+        .control-panel kbd {
+            background: #003300;
+            padding: 2px 8px;
+            border-radius: 3px;
+            border: 1px solid #00ff00;
+        }
+
+        /* Game Buttons */
+        .game-buttons {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            z-index: 1000;
+        }
+
+        .game-btn {
+            background: rgba(20, 20, 20, 0.9);
+            border: 2px solid #00ff00;
+            color: #00ff00;
+            font-family: 'VT323', monospace;
+            font-size: 18px;
+            padding: 10px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            text-shadow: 0 0 10px #00ff00;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .game-btn:hover {
+            background: #00ff00;
+            color: #000;
+            box-shadow: 0 0 30px rgba(0, 255, 0, 0.6);
+        }
+
+        /* CRT Power LED */
+        .power-led {
+            position: absolute;
+            bottom: 30px;
+            right: 40px;
+            width: 12px;
+            height: 12px;
+            background: #00ff00;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #00ff00, 0 0 20px #00ff00;
+            animation: ledPulse 2s infinite;
+        }
+
+        @keyframes ledPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        /* CRT Brand */
+        .crt-brand {
+            position: absolute;
+            bottom: 25px;
+            left: 40px;
+            color: #444;
+            font-size: 14px;
+            letter-spacing: 2px;
+        }
+
+        /* Hidden class */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Game Over Overlay */
+        .game-over-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 100;
+            border-radius: 60px / 20px;
+        }
+
+        .game-over-overlay h1 {
+            color: #ff0000;
+            font-size: 60px;
+            text-shadow: 0 0 20px #ff0000, 0 0 40px #ff0000;
+            animation: glitch 0.5s infinite;
+        }
+
+        .game-over-overlay p {
+            color: #00ff00;
+            font-size: 24px;
+            margin-top: 20px;
+            text-shadow: 0 0 10px #00ff00;
+        }
+
+        @keyframes glitch {
+            0% { transform: translateX(0); }
+            20% { transform: translateX(-2px); }
+            40% { transform: translateX(2px); }
+            60% { transform: translateX(-1px); }
+            80% { transform: translateX(1px); }
+            100% { transform: translateX(0); }
+        }
+
+        /* Start Menu Overlay */
+        .start-menu-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 200;
+            border-radius: 60px / 20px;
+        }
+
+        .start-menu-overlay h1 {
+            color: #00ff00;
+            font-size: 72px;
+            text-shadow: 0 0 20px #00ff00, 0 0 40px #00ff00;
+            margin-bottom: 60px;
+            animation: titleGlow 2s infinite;
+        }
+
+        @keyframes titleGlow {
+            0%, 100% { text-shadow: 0 0 20px #00ff00, 0 0 40px #00ff00; }
+            50% { text-shadow: 0 0 30px #00ff00, 0 0 60px #00ff00, 0 0 80px #00ff00; }
+        }
+
+        .insert-coin {
+            color: #ffff00;
+            font-size: 36px;
+            text-shadow: 0 0 10px #ffff00;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        .credits-display {
+            color: #00ff00;
+            font-size: 24px;
+            margin-top: 30px;
+            text-shadow: 0 0 10px #00ff00;
+        }
+    </style>
+</head>
+<body>
+    <!-- CRT Container -->
+    <div class="crt-container">
+        <div class="crt-frame">
+            <canvas id="gameCanvas" width="860" height="660"></canvas>
+            <div class="scanlines"></div>
+            <div class="crt-glow"></div>
+            <div class="crt-flicker"></div>
+            <div class="power-led"></div>
+            <div class="crt-brand">TANKY-9000</div>
+            
+            <!-- Start Menu Overlay -->
+            <div id="startMenuOverlay" class="start-menu-overlay">
+                <h1>TANKY</h1>
+                <div id="insertCoinText" class="insert-coin">INSERT COIN</div>
+                <div id="creditsDisplay" class="credits-display hidden">CREDIT 1</div>
+            </div>
+            
+            <!-- Game Over Overlay -->
+            <div id="gameOverOverlay" class="game-over-overlay hidden">
+                <h1>GAME OVER</h1>
+                <p>Press R to restart</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Control Panel -->
+    <div id="controls" class="control-panel">
+        <h3>CONTROLS</h3>
+        <p><kbd>W</kbd> Move Forward</p>
+        <p><kbd>A</kbd> Move Left</p>
+        <p><kbd>S</kbd> Move Back</p>
+        <p><kbd>D</kbd> Move Right</p>
+        <p><kbd>Click</kbd> Shoot</p>
+        <p><kbd>Mouse</kbd> Aim</p>
+        <p><kbd>Shift+T</kbd> Aimbot</p>
+    </div>
+
+    <!-- Game Buttons -->
+    <div class="game-buttons">
+        <button class="game-btn" onclick="toggleControls()">Toggle Controls</button>
+        <button class="game-btn" onclick="toggleSound()">Sound: ON</button>
+        <button class="game-btn" onclick="restartGame()">Restart</button>
+    </div>
+
+    <script>
+        // ==================== SOUND MANAGER ====================
+        class SoundManager {
+            constructor() {
+                this.audioContext = null;
+                this.masterGain = null;
+                this.crtHumNode = null;
+                this.soundEnabled = true;
+                this.initialized = false;
+            }
+
+            init() {
+                if (this.initialized) return;
+                
+                try {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    this.masterGain = this.audioContext.createGain();
+                    this.masterGain.gain.value = 0.3;
+                    this.masterGain.connect(this.audioContext.destination);
+                    this.initialized = true;
+                    this.startCRTHum();
+                } catch (e) {
+                    console.log('Web Audio API not supported');
+                }
+            }
+
+            // Create noise buffer for static sounds
+            createNoiseBuffer(duration = 1) {
+                if (!this.audioContext) return null;
+                const bufferSize = this.audioContext.sampleRate * duration;
+                const buffer = this.audioContext.createBuffer(1, bufferSize, this.audioContext.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+                return buffer;
+            }
+
+            // CRT Hum/Static - Ambient background sound
+            startCRTHum() {
+                if (!this.audioContext || !this.soundEnabled) return;
+
+                // Low frequency hum
+                const humOsc = this.audioContext.createOscillator();
+                humOsc.type = 'sine';
+                humOsc.frequency.value = 60;
+
+                const humGain = this.audioContext.createGain();
+                humGain.gain.value = 0.02;
+
+                humOsc.connect(humGain);
+                humGain.connect(this.masterGain);
+                humOsc.start();
+
+                // Static noise
+                const noiseBuffer = this.createNoiseBuffer(2);
+                const noiseSource = this.audioContext.createBufferSource();
+                noiseSource.buffer = noiseBuffer;
+                noiseSource.loop = true;
+
+                const noiseGain = this.audioContext.createGain();
+                noiseGain.gain.value = 0.005;
+
+                const noiseFilter = this.audioContext.createBiquadFilter();
+                noiseFilter.type = 'highpass';
+                noiseFilter.frequency.value = 1000;
+
+                noiseSource.connect(noiseFilter);
+                noiseFilter.connect(noiseGain);
+                noiseGain.connect(this.masterGain);
+                noiseSource.start();
+
+                this.crtHumNode = { humOsc, noiseSource };
+            }
+
+            // Shooting sound - Quick laser/pew
+            playShoot() {
+                if (!this.soundEnabled || !this.audioContext) return;
+
+                const osc = this.audioContext.createOscillator();
+                const gain = this.audioContext.createGain();
+
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(800, this.audioContext.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(200, this.audioContext.currentTime + 0.1);
+
+                gain.gain.setValueAtTime(0.3, this.audioContext.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.1);
+
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+
+                osc.start();
+                osc.stop(this.audioContext.currentTime + 0.1);
+            }
+
+            // Enemy hit sound - Arcade explosion
+            playEnemyHit() {
+                if (!this.soundEnabled || !this.audioContext) return;
+
+                const osc = this.audioContext.createOscillator();
+                const gain = this.audioContext.createGain();
+
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(200, this.audioContext.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(50, this.audioContext.currentTime + 0.2);
+
+                gain.gain.setValueAtTime(0.4, this.audioContext.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.2);
+
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+
+                osc.start();
+                osc.stop(this.audioContext.currentTime + 0.2);
+            }
+
+            // Player hit sound - Damage feedback
+            playPlayerHit() {
+                if (!this.soundEnabled || !this.audioContext) return;
+
+                const osc = this.audioContext.createOscillator();
+                const gain = this.audioContext.createGain();
+
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(150, this.audioContext.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(80, this.audioContext.currentTime + 0.15);
+
+                gain.gain.setValueAtTime(0.5, this.audioContext.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.15);
+
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+
+                osc.start();
+                osc.stop(this.audioContext.currentTime + 0.15);
+            }
+
+            // Wave start sound - Ascending chime
+            playWaveStart() {
+                if (!this.soundEnabled || !this.audioContext) return;
+
+                const notes = [440, 554, 659]; // A4, C#5, E5
+                notes.forEach((freq, i) => {
+                    setTimeout(() => {
+                        const osc = this.audioContext.createOscillator();
+                        const gain = this.audioContext.createGain();
+
+                        osc.type = 'sine';
+                        osc.frequency.value = freq;
+
+                        gain.gain.setValueAtTime(0.3, this.audioContext.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.3);
+
+                        osc.connect(gain);
+                        gain.connect(this.masterGain);
+
+                        osc.start();
+                        osc.stop(this.audioContext.currentTime + 0.3);
+                    }, i * 100);
+                });
+            }
+
+            // Game over sound - Descending sad tone
+            playGameOver() {
+                if (!this.soundEnabled || !this.audioContext) return;
+
+                const notes = [392, 349, 330, 262]; // G4, F4, E4, C4
+                notes.forEach((freq, i) => {
+                    setTimeout(() => {
+                        const osc = this.audioContext.createOscillator();
+                        const gain = this.audioContext.createGain();
+
+                        osc.type = 'triangle';
+                        osc.frequency.value = freq;
+
+                        gain.gain.setValueAtTime(0.4, this.audioContext.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.4);
+
+                        osc.connect(gain);
+                        gain.connect(this.masterGain);
+
+                        osc.start();
+                        osc.stop(this.audioContext.currentTime + 0.4);
+                    }, i * 200);
+                });
+            }
+
+            // Enemy shooting sound
+            playEnemyShoot() {
+                if (!this.soundEnabled || !this.audioContext) return;
+
+                const osc = this.audioContext.createOscillator();
+                const gain = this.audioContext.createGain();
+
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(600, this.audioContext.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(150, this.audioContext.currentTime + 0.08);
+
+                gain.gain.setValueAtTime(0.2, this.audioContext.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.08);
+
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+
+                osc.start();
+                osc.stop(this.audioContext.currentTime + 0.08);
+            }
+
+            // Coin insert sound - Classic arcade coin clink
+            playCoinSound() {
+                if (!this.soundEnabled || !this.audioContext) return;
+
+                // First chime (higher)
+                const osc1 = this.audioContext.createOscillator();
+                const gain1 = this.audioContext.createGain();
+                osc1.type = 'sine';
+                osc1.frequency.setValueAtTime(987, this.audioContext.currentTime); // B5
+                osc1.frequency.exponentialRampToValueAtTime(1318, this.audioContext.currentTime + 0.05); // E6
+                gain1.gain.setValueAtTime(0.4, this.audioContext.currentTime);
+                gain1.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.15);
+                osc1.connect(gain1);
+                gain1.connect(this.masterGain);
+                osc1.start();
+                osc1.stop(this.audioContext.currentTime + 0.15);
+
+                // Second chime (even higher, delayed)
+                setTimeout(() => {
+                    const osc2 = this.audioContext.createOscillator();
+                    const gain2 = this.audioContext.createGain();
+                    osc2.type = 'sine';
+                    osc2.frequency.setValueAtTime(1318, this.audioContext.currentTime); // E6
+                    osc2.frequency.exponentialRampToValueAtTime(1975, this.audioContext.currentTime + 0.05); // G6
+                    gain2.gain.setValueAtTime(0.5, this.audioContext.currentTime);
+                    gain2.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.2);
+                    osc2.connect(gain2);
+                    gain2.connect(this.masterGain);
+                    osc2.start();
+                    osc2.stop(this.audioContext.currentTime + 0.2);
+                }, 80);
+            }
+
+            toggle() {
+                this.soundEnabled = !this.soundEnabled;
+                if (this.soundEnabled && this.audioContext && this.audioContext.state === 'suspended') {
+                    this.audioContext.resume();
+                }
+                return this.soundEnabled;
+            }
+        }
+
+        const soundManager = new SoundManager();
+
+        function toggleSound() {
+            const enabled = soundManager.toggle();
+            document.querySelector('.game-buttons .game-btn:nth-child(2)').textContent =
+                enabled ? 'Sound: ON' : 'Sound: OFF';
+        }
+
+        // Initialize audio on first user interaction
+        document.addEventListener('click', () => {
+            soundManager.init();
+        }, { once: true });
+
+        document.addEventListener('keydown', () => {
+            soundManager.init();
+        }, { once: true });
+
+        // CRT Noise Effect
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        let noiseCanvas, noiseCtx;
+
+        function initNoise() {
+            noiseCanvas = document.createElement('canvas');
+            noiseCanvas.width = canvas.width;
+            noiseCanvas.height = canvas.height;
+            noiseCtx = noiseCanvas.getContext('2d');
+        }
+
+        function drawNoise() {
+            const w = noiseCanvas.width;
+            const h = noiseCanvas.height;
+            const idata = noiseCtx.createImageData(w, h);
+            const buffer32 = new Uint32Array(idata.data.buffer);
+            const len = buffer32.length;
+
+            for (let i = 0; i < len; i++) {
+                if (Math.random() < 0.1) {
+                    buffer32[i] = 0x10ffffff;
+                }
+            }
+
+            noiseCtx.putImageData(idata, 0, 0);
+            ctx.drawImage(noiseCanvas, 0, 0);
+        }
+
+        // Game State
+        let player, bullets, enemies, gameOver, currentWave, waveStarted;
+        let keys = {};
+        let intermission = false;
+        let aimbotActive = false;
+        let keySequence = [];
+        const secretSequence = ['Shift', 'T'];
+        let bulletSpeed = 5;
+        let gameStarted = false;
+        let credits = 0;
+        let clickCooldown = false;
+
+        function insertCoin() {
+            // Check cooldown to prevent spam clicking
+            if (clickCooldown) return;
+            
+            // Initialize audio first
+            soundManager.init();
+            
+            // Play coin sound
+            soundManager.playCoinSound();
+            
+            // Set cooldown for 10 seconds
+            clickCooldown = true;
+            setTimeout(() => { clickCooldown = false; }, 10000);
+            
+            // Show credits and start game
+            const insertCoinText = document.getElementById('insertCoinText');
+            const creditsDisplay = document.getElementById('creditsDisplay');
+            
+            insertCoinText.classList.add('hidden');
+            credits++;
+            creditsDisplay.textContent = `CREDIT ${credits}`;
+            creditsDisplay.classList.remove('hidden');
+            
+            // Start game after brief delay
+            setTimeout(() => {
+                startGame();
+            }, 1000);
+        }
+
+        function startGame() {
+            document.getElementById('startMenuOverlay').classList.add('hidden');
+            gameStarted = true;
+            initGame();
+            gameLoop();
+        }
+
+        function initGame() {
+            player = { x: 430, y: 580, speed: 3, angle: 0, health: 100, color: '#00ff00', bulletSpeed: 5 };
+            bullets = [];
+            enemies = [];
+            currentWave = 1;
+            waveStarted = false;
+            gameOver = false;
+            intermission = false;
+            document.getElementById('gameOverOverlay').classList.add('hidden');
+            spawnWave();
+        }
+
+        function spawnWave() {
+            const numEnemies = currentWave * 1;
+            for (let i = 0; i < numEnemies; i++) {
+                enemies.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height / 2,
+                    speed: 0.1 + currentWave * 0.1,
+                    health: 10 + currentWave * 10,
+                    color: '#ff0000',
+                    angle: Math.PI,
+                    target: player
+                });
+            }
+            waveStarted = true;
+            soundManager.playWaveStart();
+            setTimeout(() => intermission = false, 2000);
+        }
+
+        function drawTank(tank) {
+            ctx.save();
+            ctx.translate(tank.x, tank.y);
+            ctx.rotate(tank.angle);
+            
+            // Tank body with glow
+            ctx.shadowColor = tank.color;
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = tank.color;
+            ctx.fillRect(-20, -20, 40, 40);
+            
+            // Tank turret
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#000';
+            ctx.fillRect(10, -5, 20, 10);
+            
+            ctx.restore();
+        }
+
+        function drawBullets() {
+            ctx.shadowColor = '#ffff00';
+            ctx.shadowBlur = 15;
+            ctx.fillStyle = '#ffff00';
+            
+            bullets.forEach(bullet => {
+                ctx.beginPath();
+                ctx.arc(bullet.x, bullet.y, 5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.shadowBlur = 0;
+        }
+
+        function drawHealthBars() {
+            // Player health
+            ctx.fillStyle = '#003300';
+            ctx.fillRect(15, 15, 204, 24);
+            ctx.fillStyle = '#00ff00';
+            ctx.fillRect(17, 17, player.health * 2, 20);
+            
+            // Enemy health bars
+            enemies.forEach((enemy, i) => {
+                if (enemy.health > 0) {
+                    ctx.fillStyle = '#330000';
+                    ctx.fillRect(15, 45 + i * 25, 104, 19);
+                    ctx.fillStyle = '#ff0000';
+                    ctx.fillRect(17, 47, enemy.health * 1, 15);
+                }
+            });
+        }
+
+        function drawWaveInfo() {
+            ctx.fillStyle = '#00ff00';
+            ctx.font = '24px VT323';
+            ctx.shadowColor = '#00ff00';
+            ctx.shadowBlur = 10;
+            ctx.fillText(`WAVE: ${currentWave}`, canvas.width - 120, 35);
+            
+            if (intermission) {
+                ctx.font = '36px VT323';
+                ctx.fillText("NEXT WAVE INCOMING...", canvas.width / 2 - 180, canvas.height / 2);
+            }
+            ctx.shadowBlur = 0;
+        }
+
+        function aimbot() {
+            if (aimbotActive && enemies.length > 0) {
+                let closestEnemy = null;
+                let minDist = Infinity;
+
+                enemies.forEach(enemy => {
+                    const dx = enemy.x - player.x;
+                    const dy = enemy.y - player.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+
+                    if (dist < minDist) {
+                        closestEnemy = enemy;
+                        minDist = dist;
+                    }
+                });
+
+                if (closestEnemy) {
+                    const dx = closestEnemy.x - player.x;
+                    const dy = closestEnemy.y - player.y;
+                    player.angle = Math.atan2(dy, dx);
+                }
+            }
+        }
+
+        function checkKeySequence(event) {
+            keySequence.push(event.key);
+
+            if (keySequence.toString().includes(secretSequence.toString())) {
+                aimbotActive = !aimbotActive;
+                console.log(`Aimbot is now ${aimbotActive ? 'enabled' : 'disabled'}`);
+                keySequence = [];
+            }
+
+            if (keySequence.length > secretSequence.length) {
+                keySequence.shift();
+            }
+        }
+
+        function shootBullet(tank) {
+            bullets.push({
+                x: tank.x,
+                y: tank.y,
+                angle: tank.angle,
+                speed: tank.bulletSpeed || bulletSpeed,
+                owner: tank
+            });
+            
+            // Play shoot sound
+            if (tank === player) {
+                soundManager.playShoot();
+            } else {
+                soundManager.playEnemyShoot();
+            }
+        }
+
+        function moveTank(player) {
+            if (aimbotActive) {
+                aimbot();
+                if (Math.random() < 0.15) shootBullet(player);
+            } else {
+                if (keys['w'] || keys['W']) player.y -= player.speed;
+                if (keys['s'] || keys['S']) player.y += player.speed;
+                if (keys['a'] || keys['A']) player.x -= player.speed;
+                if (keys['d'] || keys['D']) player.x += player.speed;
+                if (keys['ArrowUp']) player.y -= player.speed;
+                if (keys['ArrowDown']) player.y += player.speed;
+                if (keys['ArrowLeft']) player.x -= player.speed;
+                if (keys['ArrowRight']) player.x += player.speed;
+            }
+
+            if (player.x < 20) player.x = 20;
+            if (player.x > canvas.width - 20) player.x = canvas.width - 20;
+            if (player.y < 20) player.y = 20;
+            if (player.y > canvas.height - 20) player.y = canvas.height - 20;
+        }
+
+        function moveEnemies() {
+            enemies.forEach(enemy => {
+                const dx = player.x - enemy.x;
+                const dy = player.y - enemy.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+
+                enemy.angle = Math.atan2(dy, dx);
+
+                if (dist > 30) {
+                    enemy.x += (dx / dist) * enemy.speed;
+                    enemy.y += (dy / dist) * enemy.speed;
+                }
+
+                if (Math.random() < 0.01) shootBullet(enemy);
+            });
+        }
+
+        function moveBullets() {
+            bullets.forEach((bullet, index) => {
+                bullet.x += Math.cos(bullet.angle) * bullet.speed;
+                bullet.y += Math.sin(bullet.angle) * bullet.speed;
+
+                // Check collision with enemies
+                enemies.forEach(enemy => {
+                    if (bullet.owner !== enemy && bullet.x > enemy.x - 20 && bullet.x < enemy.x + 20 &&
+                        bullet.y > enemy.y - 20 && bullet.y < enemy.y + 20) {
+                        enemy.health -= 10;
+                        soundManager.playEnemyHit();
+                        bullets.splice(index, 1);
+                    }
+                });
+
+                // Check collision with player
+                if (bullet.owner !== player && bullet.x > player.x - 20 && bullet.x < player.x + 20 &&
+                    bullet.y > player.y - 20 && bullet.y < player.y + 20) {
+                    player.health -= 10;
+                    soundManager.playPlayerHit();
+                    bullets.splice(index, 1);
+                }
+            });
+        }
+
+        function checkWaveCompletion() {
+            enemies = enemies.filter(enemy => enemy.health > 0);
+            if (enemies.length === 0 && !intermission) {
+                currentWave++;
+                intermission = true;
+                setTimeout(spawnWave, 2000);
+            }
+        }
+
+        function displayGameOver() {
+            gameOver = true;
+            soundManager.playGameOver();
+            document.getElementById('gameOverOverlay').classList.remove('hidden');
+        }
+
+        function restartGame() {
+            initGame();
+        }
+
+        // Event Listeners
+        canvas.addEventListener('mousemove', (event) => {
+            if (!gameStarted || gameOver) return;
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = event.clientX - rect.left;
+            const mouseY = event.clientY - rect.top;
+            player.angle = Math.atan2(mouseY - player.y, mouseX - player.x);
+        });
+
+        canvas.addEventListener('click', () => {
+            if (!gameStarted) {
+                insertCoin();
+                return;
+            }
+            if (!gameOver) shootBullet(player);
+        });
+
+        window.addEventListener('keydown', (event) => {
+            if (!gameStarted) {
+                insertCoin();
+                return;
+            }
+            keys[event.key] = true;
+            checkKeySequence(event);
+            
+            if (event.key === 'r' || event.key === 'R') {
+                restartGame();
+            }
+        });
+
+        window.addEventListener('keyup', (event) => {
+            keys[event.key] = false;
+        });
+
+        function toggleControls() {
+            const controls = document.getElementById('controls');
+            controls.classList.toggle('hidden');
+        }
+
+        // Game Loop
+        function gameLoop() {
+            if (gameOver) {
+                requestAnimationFrame(gameLoop);
+                return;
+            }
+
+            // Clear canvas with slight transparency for trail effect
+            ctx.fillStyle = 'rgba(0, 20, 0, 0.3)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            drawTank(player);
+            enemies.forEach(enemy => drawTank(enemy));
+            drawBullets();
+            drawHealthBars();
+            drawWaveInfo();
+
+            moveTank(player);
+            moveEnemies();
+            moveBullets();
+            checkWaveCompletion();
+
+            // Draw noise effect
+            drawNoise();
+
+            if (player.health <= 0) {
+                displayGameOver();
+            } else {
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        // Initialize
+        initNoise();
+    </script>
+</body>
+</html>
